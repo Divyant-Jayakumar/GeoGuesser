@@ -199,33 +199,40 @@ A small trainable network sits on top of the frozen CLIP embedding:
    neighbors) gives a small spread; a distribution scattered across
    geographically distant cells (genuine ambiguity - "could be several
    different continents") gives a large one. That spread is passed through
-   the two learned scalars: `radius_km = radius_a * spread + radius_b`. No
+   the two learned scalars: `radius_km = softplus(radius_a) * spread + softplus(radius_b)`
+   (softplus keeps the radius positive). No
    further adjustment is applied - see `results/ablations.md` for why a
    post-hoc calibration step was tried and then removed.
 
 ### How the head is trained
 
 The backbone stays frozen throughout - only `trunk`, `cls_head`, `radius_a`,
-and `radius_b` ever receive gradients. Training combines four loss terms,
-summed:
+and `radius_b` ever receive gradients. Training combines four loss terms as
+a weighted sum (`LOSS_WEIGHTS` in Section 7):
 
 1. **Haversine-smoothed classification loss** - instead of a one-hot target
-   (exactly one "correct" cell), nearby cells (by real-world distance) get
-   partial credit. Being wrong but geographically close is penalized far
+   (exactly one "correct" cell), nearby cells get partial credit based on
+   their distance from the image's true coordinate. Being wrong but geographically close is penalized far
    less than being wrong and far away.
 2. **Expected haversine distance** - the probability-weighted distance from
    every cell's centroid to the true point. This pushes the *whole*
    distribution toward the right region, not just whichever single cell
-   happens to be the current argmax.
+   happens to be the current argmax. Divided by 1,000 km so it sits on the
+   same scale as the other terms instead of dominating them.
 3. **Calibration loss** - this is what actually trains `radius_a`/`radius_b`
    into something useful: it rewards a radius that correctly covers the true
    point, and penalizes an incorrect miss more harshly the tighter the
    claimed radius was (confidently wrong is worse than honestly unsure).
+   The spread is detached here, so this term only trains the two radius
+   scalars and can't reshape the classifier's probabilities.
 4. **Soft country-match term** - rewards probability mass placed on geocells
    within the correct country, using each cell's already-known country
    (from admin-0) rather than a second geometric lookup per prediction.
 
-Optimized with Adam over 100 epochs.
+Optimized with AdamW (the radius scalars get their own, higher learning
+rate) with linear warmup and cosine decay, for up to 100 epochs. Val median
+error is checked every epoch, the best epoch is kept, and training stops
+early after 10 epochs without improvement.
 
 ## Results
 
