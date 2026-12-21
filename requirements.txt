@@ -1,24 +1,20 @@
-# Core
-numpy>=1.24
-pandas>=2.0
-torch>=2.0
+# Versions from the Kaggle environment the notebooks were tested in (December 2026, Python 3.13).
+# Kaggle and Colab already have all of these; you only need this file on your own computer.
 
-# Frozen CLIP backbone
-transformers>=4.30
-Pillow>=10.0
+# Inference (notebooks/3_inference.ipynb)
+torch==2.11.0
+torchvision==0.26.0
+transformers==5.20.2
+numpy==2.1.3
+pandas==2.3.3
+Pillow==13.0.0
+kagglehub==1.0.3        # downloads the retrieval index; no Kaggle account needed
+matplotlib==3.10.0      # world map of the guesses
 
-# Geocell construction (Natural Earth boundaries, spatial joins, clustering)
-geopandas>=0.14
-shapely>=2.0
-scikit-learn>=1.3
+# Also needed for training and building the dataset
+scikit-learn==1.6.1     # OPTICS clustering, nearest-neighbour leakage check
+geopandas==1.2.0        # country / state lookup from Natural Earth borders
+shapely==2.2.0
 
-# Visualization
-matplotlib>=3.7
-
-# NOTE: these are sensible minimums, not pinned-from-a-real-run versions.
-# After a successful full run on Kaggle, replace this file's contents with
-# the output of `pip freeze` from that environment for real reproducibility.
-
-# NOTE: jupyter/ipykernel are intentionally omitted -- Kaggle and Colab
-# both ship Jupyter already. Add `jupyter` here only if you plan to run
-# this notebook on a bare local machine outside either platform.
+# Jupyter is not listed: add it (pip install jupyter) to run the notebooks on your own computer.
+# For a GPU build of torch, follow https://pytorch.org/get-started/locally/

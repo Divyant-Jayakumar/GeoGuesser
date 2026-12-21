@@ -1,255 +1,229 @@
-# GeoGuesser - Image Geolocation with CLIP Embeddings and Geocell Classification
+# GeoGuesser: guess where a photo was taken
 
-Predicts where in the world a street-level or landscape photo was taken -
-latitude, longitude, and a confidence radius in km using a **frozen CLIP
-image encoder** and a small **trained classification head**. No reverse image
-search, no mapping APIs, no external calls of any kind at inference time.
+Give it a street-level photo and it guesses:
 
-## What this is
+- the **latitude and longitude** where the photo was taken
+- a **radius in km** around that guess
+- the **country**.
 
-This started as an entry to an IIT Madras AI GUILD Kaggle geolocation
-hackathon, where the core constraint was: build a model that geolocates
-photos end-to-end on free-tier compute (a single T4/P100 GPU), with no
-internet access at inference time. This repo is a cleaned-up, single-pipeline
-version of that work, built to be read and run rather than optimized purely
-for leaderboard score.
+It runs fully offline once the model files are downloaded: no reverse image search and no map APIs.
 
-The approach: take a strong pretrained vision backbone (CLIP) and freeze it
-entirely - no fine-tuning the backbone itself, then train a small head on
-top that classifies each image into one of ~2,000 geographic cells and
-estimates its own uncertainty. Framing global geolocation as classification
-into cells (rather than raw lat/lon regression) turns out to handle the
-multi-modal nature of the problem much better: "this could be Portugal or it
-could be coastal Brazil" is a distribution a classifier can represent
-naturally, in a way that a single regressed point can't.
+**On 6,171 test photos it had never seen:** half the guesses are within **95 km** of the true spot, 27% are
+within 25 km, and the country is right **81%** of the time.
 
 ![Architecture](assets/architecture.png)
 
-## Directory structure
+## Contents
+
+- [What's in the repo](#whats-in-the-repo)
+- [Run inference on your own photos](#run-inference-on-your-own-photos)
+- [Train the whole pipeline from scratch](#train-the-whole-pipeline-from-scratch)
+- [How it works (short version)](#how-it-works-short-version)
+- [Results](#results)
+- [Using Kaggle](#using-kaggle)
+- [Data and licences](#data-and-licences)
+
+## What's in the repo
 
 ```
 GeoGuesser/
-├── README.md
-├── LICENSE
-├── requirements.txt
-├── .gitignore
-├── notebook.ipynb                    # the entire pipeline, 11 sections
-│
-├── assets/
-│   ├── architecture.png
-│   └── predictions_map.png           # appears after you run Section 9
-│
+├── notebooks/
+│   ├── 1_build_dataset.ipynb        builds the dataset (images.csv, geocells, split) from the raw photos
+│   ├── 2_train_pipeline.ipynb       trains every model file from scratch, final settings only
+│   ├── 3_inference.ipynb            runs the trained model on a folder of photos
+│   └── experiments/                 the exact experiment notebooks we ran (see results/ablations.md)
+│       ├── 1_loss_experiments.ipynb
+│       ├── 2_lora_finetune.ipynb
+│       ├── 3_prediction_experiments.ipynb
+│       └── 4_final_model.ipynb
+├── model/                           the trained model, ready to use (about 11 MB)
+│   ├── lora_adapter.pt              small extra weights for CLIP (LoRA)
+│   ├── head.pt                      picks the most likely geocells
+│   ├── radius_net.pt                decides the size of the circle
+│   ├── geocell_summary.csv          the 1,922 geocells (regions of the world)
+│   └── config.json                  every setting the notebooks need, plus our val and test scores
+├── data/
+│   ├── sample/images/               50 random photos from our test set
+│   ├── sample/labels.csv            their true locations and countries
+│   └── admin_maps/                  country and state borders (Natural Earth)
 ├── results/
-│   ├── metrics.md                    # validation performance of reference/
-│   └── ablations.md                  # what was tried, and what didn't work
-│
-├── reference/                        # our trained, validated artifacts -
-│   │                                  # never modified by running the notebook
-│   ├── geocell_summary.csv
-│   ├── head.pt
-│   ├── config.json
-│   └── administrative_maps/
-│       ├── ne_10m_admin_0_countries.geojson
-│       ├── ne_10m_admin_1_states_provinces.geojson
-│       └── ADMIN_MAP.md
-│
-└── data/
-    └── sample/                       # small demo set, committed to git
-        ├── images/
-        └── images.csv
+│   ├── sample_predictions.csv       our model's output for the 50 sample photos (+ _map.png)
+│   ├── metrics.md                   test and val scores
+│   └── ablations.md                 everything we tried, what worked and what didn't
+├── docs/pipeline.md                 step-by-step explanation of the pipeline
+├── assets/                          pictures used in the docs
+├── requirements.txt
+└── LICENSE                          MIT
 ```
 
-Everything else under `data/` (`images/`, `custom_images/`, `embeddings/`,
-`checkpoints/`, `geocells/`, `splits/`, `predictions/`) is created
-automatically the first time you run the notebook, and is gitignored - it's
-either your own working data or regeneratable output, never something to
-commit.
+**All trained weights are in `model/`**, so you can run inference straight away without training anything.
+The only piece that is not in the repo is the **retrieval index** (161 MB, too big for GitHub). It lives in the
+public Kaggle dataset
+[`divyantjayakumar/geoguesser-model-retrieval`](https://www.kaggle.com/datasets/divyantjayakumar/geoguesser-model-retrieval)
+and the inference notebook downloads it for you.
 
-## Clone and run
+## Run inference on your own photos
 
-**On Kaggle (recommended - embedding extraction and training want a GPU):**
+Use **`notebooks/3_inference.ipynb`**. It works on Kaggle, on Colab or on your own computer. A GPU is not needed:
+50 photos take about a minute on a normal CPU.
 
-1. New Notebook → Settings → Accelerator: **GPU T4**, Internet: **On**.
-2. First cell:
-   ```python
-   !git clone https://github.com/Divyant-Jayakumar/GeoGuesser
-   %cd GeoGuesser
-   ```
-3. Import `notebook.ipynb` (File → Import Notebook → Upload) and Run All.
+### Steps
 
-**Locally / Colab:**
-```bash
-git clone https://github.com/Divyant-Jayakumar/GeoGuesser
-cd GeoGuesser
-pip install -r requirements.txt
-jupyter notebook notebook.ipynb
-```
+1. **Put your photos in `data/sample/images/`.** Any `.jpg`, `.jpeg`, `.png`, `.webp` or `.bmp` works, and they
+   don't need labels. The folder already holds 50 test photos, so you can also run it as it is first.
+   (To use a different folder, change `IMAGES_DIR` in the first code cell.)
+2. **Run all cells.** The first time, it downloads CLIP (about 1.7 GB) and the retrieval index (161 MB), so it
+   needs internet.
+3. **Open the results: `results/predictions.csv`** inside the repo folder.
+   - On your own computer: `GeoGuesser/results/predictions.csv`.
+   - On Kaggle: the notebook clones the repo into `/kaggle/working/GeoGuesser`, so the file is at
+     `/kaggle/working/GeoGuesser/results/predictions.csv`. Find it in the **Output** panel on the right and click
+     download.
+   - A world map of the guesses is saved next to it as `results/predictions_map.png`.
 
-Either way, running it top-to-bottom with no changes works immediately - it
-uses the small `data/sample/` demo set and our pretrained `reference/`
-checkpoint, no downloads or setup required beyond the clone.
+### What's in `results/predictions.csv`
 
-## Three things you can do with this repo
+One row per photo:
 
-### 1. Run our trained model on your own labeled photos (Quick Inference)
+| Column | Meaning |
+|---|---|
+| `image_id` | the photo's file name |
+| `pred_latitude`, `pred_longitude` | the guessed location |
+| `pred_radius_km` | the radius of the circle around the guess |
+| `pred_country` | the guessed country |
 
-For when you have photos *and* already know where they were taken, and want
-to see how well the model does on them.
+If you also give the true locations (next section), it adds:
 
-- Put your images in `data/sample/images/`, and a matching
-  `data/sample/images.csv` with columns `image_id, latitude, longitude`
-  (`image_id` must be the exact filename, extension included).
-- Run **Sections 1–3** of the notebook.
-- Section 3 always reads from `reference/` - our trained checkpoint - so this
-  never requires training anything yourself.
-- Output: predicted vs. true coordinates and the error in km, printed per
-  image and saved to `data/predictions/quick_inference_results.csv`.
+| Column | Meaning |
+|---|---|
+| `true_latitude`, `true_longitude`, `true_country` | the real location and country |
+| `error_km` | distance between the guess and the real location |
+| `country_correct` | `True` if the guessed country is right |
+| `inside_radius` | `True` if the real location is inside the circle |
 
-### 2. Train a new head on your own dataset, then use it
+### Optional: compare with the true locations
 
-For when you have a real amount of your own labeled data and want a model
-trained specifically on it, rather than just evaluating ours.
+Put a `labels.csv` next to the images folder (default: `data/sample/labels.csv`) with the columns
+`image_id, latitude, longitude` and, optionally, `country`. `image_id` is the file name, for example
+`img_000123.jpg`.
 
-- Get your data in place - either:
-  - a folder of images at `data/images/` + a matching `data/images.csv`
-    (`image_id, latitude, longitude`), or
-  - a Kaggle-mounted dataset: in **Section 4**, set `CUSTOM_DATA_PATH` and
-    `CUSTOM_LABELS_CSV` to point at `/kaggle/input/<your-dataset>/...`.
-- Run **Sections 1–2**, then **4 through 10**:
-  - *Section 4* loads your data and builds a train/val split.
-  - *Section 5* builds geocells from your data if you have ≥10,000 labeled
-    points, otherwise reuses `reference/`'s scheme.
-  - *Section 6* extracts and caches CLIP embeddings for your images.
-  - *Section 7* trains a fresh head on your data (100 epochs).
-  - *Section 8* evaluates it on your held-out val split.
-  - *Section 9* plots predictions vs. ground truth.
-  - *Section 10* saves your new head to `data/checkpoints/head.pt` +
-    `config.json`.
-- To run inference with **your** new head instead of the reference one: in
-  **Section 11**, change `CUSTOM_HEAD_PATH`, `CUSTOM_CONFIG_PATH`, and
-  `CUSTOM_GEOCELLS_PATH` from `reference/...` to `data/checkpoints/head.pt`,
-  `data/checkpoints/config.json`, and `data/geocells/geocell_summary.csv`.
+- If `labels.csv` lists **every** photo in the folder, the extra columns above are filled in and the notebook prints
+  the median error, the share within 25 km, the country accuracy and the share inside the circle.
+- If it doesn't match the photos (missing photos, wrong names), it is **ignored** and the notebook just makes the
+  predictions.
+- If there is no `country` column, the country is looked up from the true point using the borders in
+  `data/admin_maps/`.
 
-### 3. Get predictions for photos with unknown locations
+The repo already includes our results for the 50 sample photos in
+[`results/sample_predictions.csv`](results/sample_predictions.csv), so you can compare your run with ours. On these
+50 photos: median error 97 km, 36% within 25 km, country right 90%, true spot inside the circle 80%.
 
-The actual real-world use case - you have photos, you genuinely don't know
-where they were taken, and you want a guess.
+![Guesses for the 50 sample photos](results/sample_predictions_map.png)
 
-- Drop your photos into `data/custom_images/` - no labels, no CSV needed.
-- Run **Sections 1–2**, then **Section 11**.
-- Output: predicted `(lat, lon) ± radius km` per photo, printed and saved to
-  `data/predictions/custom_predictions.csv`.
-- Uses `reference/` (our trained model) by default; point it at
-  `data/checkpoints/` instead if you trained your own via option 2.
+_Green = true spot, red = guess, grey line = the error._
 
-## How it works
+### If the retrieval index can't be downloaded
 
-### CLIP embeddings
+The notebook still works. It uses the centre of the most likely geocell instead, which is a little less accurate
+(test median 107 km instead of 95 km). You can also turn retrieval off yourself with `USE_RETRIEVAL = False`.
 
-Every image is passed through a **frozen** `openai/clip-vit-large-patch14-336`
-image encoder - its weights are never updated, no gradients ever flow into
-it. It converts each image into a 768-dimensional vector (L2-normalized) that
-captures visual content: architecture style, vegetation, road markings,
-signage, light quality - all the cues a person would actually use to guess a
-location. Because the backbone is frozen, this is a one-time cost per image;
-embeddings are cached to `.npz` so retraining the head never re-runs CLIP.
+## Train the whole pipeline from scratch
 
-### Geocells: turning geolocation into classification
+Use **`notebooks/2_train_pipeline.ipynb`**. It rebuilds every file in `model/` with our final settings.
 
-Rather than regressing latitude and longitude directly, the model classifies
-each image into one of roughly 2,000 geographic cells, then reports the
-winning cell's centroid as the predicted point. Cells are built from Natural
-Earth boundary data:
+- **Where:** Kaggle, with **GPU T4 x2** and **Internet** turned on, and the dataset
+  [`divyantjayakumar/consolidated-dataset-geoguesser`](https://www.kaggle.com/datasets/divyantjayakumar/consolidated-dataset-geoguesser)
+  attached.
+- **How long:** about 7 to 8 hours. Most of it is the LoRA fine-tuning (about 5 hours). Start it with
+  **Save Version > Save & Run All** so it keeps running after you close the tab.
+- **If it stops:** attach the notebook's own output as an input and run it again. Every step skips itself when its
+  files are already there.
+- **Quick check:** set `MODE = "smoke"` to run every step on a few thousand photos in about 20 minutes.
+- **Output:** a `model/` folder in the notebook's output (`/kaggle/working/model/`). Download it and replace the
+  repo's `model/` folder with it.
 
-1. Every training point is assigned to a country (admin-0) and a
-   state/province (admin-1) via point-in-polygon lookup.
-2. Adjacent admin-1 units within the *same* country are merged together until
-   each merged cell has at least 30 points - cells never merge across country
-   borders.
-3. Any resulting cell with more than 150 points is split using OPTICS density
-   clustering; points OPTICS can't confidently cluster are assigned to their
-   nearest cluster centroid. This is a deliberately simpler stand-in for full
-   Voronoi tessellation - since all that's actually needed downstream is a
-   cell ID per point and a centroid per cell, not literal polygon boundaries.
+To start from raw photos instead of our dataset, first run **`notebooks/1_build_dataset.ipynb`**. It matches each
+photo to a country and state, builds the geocells and makes the train / val split.
 
-The reference scheme this repo ships with has 2,005 cells.
+The notebooks in `notebooks/experiments/` are the exact runs that led to the final settings. They are kept as a
+record; you don't need them to train or use the model.
 
-### The Head: architecture
+## How it works (short version)
 
-A small trainable network sits on top of the frozen CLIP embedding:
+1. **CLIP** (`openai/clip-vit-large-patch14-336`) turns the photo into 768 numbers that describe what it looks like:
+   road markings, plants, buildings, signs, light.
+2. We **fine-tuned CLIP with LoRA**: small extra weights in the last 8 of its 24 layers, trained on 105k geotagged
+   photos. The original CLIP weights are not changed.
+3. The **head** reads the 768 numbers and gives a probability for each of **1,922 geocells**. Geocells are regions
+   made from country and state borders, with big regions split up so each has a similar number of photos.
+4. **Retrieval:** in the 5 most likely geocells, find the 5 training photos that look most like this one, and
+   average their real locations. Photos that look more alike, and sit in more likely cells, count more.
+5. **Radius:** a small network looks at 18 simple numbers about how sure the model is (how peaked the probabilities
+   are, how far apart the top cells are, how big the cell is, how close the neighbours are) and picks a circle that
+   should contain the true spot 80% of the time.
 
-- **`trunk`**: a 2-layer MLP (768 → 512 → 512, ReLU + dropout between
-  layers) - general-purpose feature refinement on top of the raw CLIP
-  embedding.
-- **`cls_head`**: a final linear layer (512 → 2,005) producing one logit per
-  geocell.
-- **`radius_a`, `radius_b`**: two learned scalars, used only for turning the
-  model's own uncertainty into a radius (see below) - not part of the
-  classification path.
-
-### How a prediction is made
-
-1. Image → CLIP → 768-dim embedding → `trunk` → `cls_head` → softmax over
-   2,005 geocells.
-2. **Predicted point** = the centroid of the highest-probability cell
-   (argmax).
-3. **Predicted radius**: compute the probability-weighted average distance
-   from the predicted centroid to *every* geocell's centroid. A confident,
-   peaked distribution (most probability on one cell and its close
-   neighbors) gives a small spread; a distribution scattered across
-   geographically distant cells (genuine ambiguity - "could be several
-   different continents") gives a large one. That spread is passed through
-   the two learned scalars: `radius_km = radius_a * spread + radius_b`. No
-   further adjustment is applied - see `results/ablations.md` for why a
-   post-hoc calibration step was tried and then removed.
-
-### How the head is trained
-
-The backbone stays frozen throughout - only `trunk`, `cls_head`, `radius_a`,
-and `radius_b` ever receive gradients. Training combines four loss terms,
-summed:
-
-1. **Haversine-smoothed classification loss** - instead of a one-hot target
-   (exactly one "correct" cell), nearby cells (by real-world distance) get
-   partial credit. Being wrong but geographically close is penalized far
-   less than being wrong and far away.
-2. **Expected haversine distance** - the probability-weighted distance from
-   every cell's centroid to the true point. This pushes the *whole*
-   distribution toward the right region, not just whichever single cell
-   happens to be the current argmax.
-3. **Calibration loss** - this is what actually trains `radius_a`/`radius_b`
-   into something useful: it rewards a radius that correctly covers the true
-   point, and penalizes an incorrect miss more harshly the tighter the
-   claimed radius was (confidently wrong is worse than honestly unsure).
-4. **Soft country-match term** - rewards probability mass placed on geocells
-   within the correct country, using each cell's already-known country
-   (from admin-0) rather than a second geometric lookup per prediction.
-
-Optimized with Adam over 100 epochs.
+The full explanation, with every setting, is in [`docs/pipeline.md`](docs/pipeline.md).
 
 ## Results
 
-See [`results/metrics.md`](results/metrics.md) for validation performance
-(median error, coverage, country accuracy) and
-[`results/ablations.md`](results/ablations.md) for what was tried along the
-way and didn't make the final cut - multimodal fusion, retrieval-based
-prediction, a backbone comparison, and a post-hoc radius calibration step
-that was ultimately removed for being hard to justify without the
-competition's real scoring formula.
+Test set: 6,171 photos that were never used for training or for choosing settings, scored once at the end.
 
-![Predictions](assets/predictions_map.png)
+| Model | Median error | 90% of errors below | Within 25 km | Country right | True spot inside circle | Median radius |
+|---|---|---|---|---|---|---|
+| Frozen CLIP + head (before LoRA) | 116 km | 1,189 km | 23.8% | 78.2% | 84.2% | 408 km |
+| LoRA + centre of top geocell | 107 km | 926 km | 24.6% | 80.9% | 86.1% | 389 km |
+| **LoRA + retrieval + radius network (final)** | **95 km** | **865 km** | **27.4%** | **80.9%** | **80.2%** | **252 km** |
 
-## Bringing your own data
+The old version of this repo (frozen CLIP, 2,005 geocells, 12.6k val photos) had a median error of 173 km.
 
-The only contract this pipeline needs from a dataset: a folder of images plus
-a CSV with `image_id, latitude, longitude`. Everything else - the train/val
-split, geocell assignment, embeddings - is derived from that automatically.
-The full dataset this repo's reference model was trained on isn't included
-here (too large for git); it originates from the
-[Kaggle geolocation-prediction competition](https://www.kaggle.com/competitions/geolocation-prediction).
+- [`results/metrics.md`](results/metrics.md): all the numbers, on val and test.
+- [`results/ablations.md`](results/ablations.md): every experiment, including the ones that didn't help.
+
+## Using Kaggle
+
+Kaggle gives you free online notebooks that run on their computers, with free GPUs (about 30 hours a week). You
+need a free account; to use the GPU and internet you also need to verify a phone number.
+
+- **A Kaggle notebook** remembers its settings: which datasets are attached (they appear under `/kaggle/input/`),
+  whether the GPU is on, and whether internet is on.
+- **Published (public) notebooks** can be opened by anyone, who sees the code and the output of its last run.
+- To run one yourself, click **Copy & Edit**. That makes your own private copy with the same datasets and settings,
+  and then you click **Run All**.
+- Everything the notebook writes goes to `/kaggle/working`. You see these files in the **Output** panel on the right
+  and can download them. If you use **Save Version**, Kaggle runs the whole notebook in the background and keeps its
+  output for good.
+- Nothing is sent back to GitHub. To update the repo, download the output and commit it yourself.
+
+Ready-to-run Kaggle copies of the notebooks:
+
+| Notebook | Open on Kaggle | Needs |
+|---|---|---|
+| `3_inference.ipynb` | [geoguesser-inference](https://www.kaggle.com/code/divyantjayakumar/geoguesser-inference) | Internet on, GPU optional |
+| `2_train_pipeline.ipynb` | [geoguesser-train-pipeline](https://www.kaggle.com/code/divyantjayakumar/geoguesser-train-pipeline) | GPU T4 x2, internet on |
+| `1_build_dataset.ipynb` | [geoguesser-build-dataset](https://www.kaggle.com/code/divyantjayakumar/geoguesser-build-dataset) | internet on |
+
+You can also bring any notebook from this repo into Kaggle yourself: **File > Import Notebook**, paste the
+notebook's GitHub link, then attach the datasets it needs with **Add Input**.
+
+## Data and licences
+
+- **Photos:** 123,428 street-level photos from two Kaggle sources, combined in
+  [`consolidated-dataset-geoguesser`](https://www.kaggle.com/datasets/divyantjayakumar/consolidated-dataset-geoguesser):
+  [`sylshaw/streetview-by-country`](https://www.kaggle.com/datasets/sylshaw/streetview-by-country) (Google Street
+  View captures) and a cleaned subset of the
+  [`geolocation-prediction`](https://www.kaggle.com/competitions/geolocation-prediction) competition data. The 50
+  photos in `data/sample/` come from these sources.
+- **Borders:** [Natural Earth](https://www.naturalearthdata.com/) (public domain).
+- **Licence:** the code, the trained weights, the embeddings and the geocells are MIT licensed (see `LICENSE`). The
+  photos and their coordinates belong to their original owners and stay under the original sources' terms. If you
+  own an image and want it removed, please open an issue.
 
 ## Tech stack
 
-PyTorch, HuggingFace Transformers (CLIP), GeoPandas + Shapely, scikit-learn
-(OPTICS), Natural Earth boundary data, Matplotlib.
+PyTorch, Hugging Face Transformers (CLIP), GeoPandas and Shapely, scikit-learn, Natural Earth borders, Matplotlib,
+Kaggle.
 
+## Background
+
+This started as an entry to an IIT Madras AI GUILD Kaggle geolocation hackathon, where the rules were: free-tier
+compute only and no internet at prediction time. This repo is the cleaned-up and improved version of that work.
