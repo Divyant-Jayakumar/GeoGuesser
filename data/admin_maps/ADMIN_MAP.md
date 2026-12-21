@@ -14,7 +14,7 @@ country borders to look up the true country when `labels.csv` has no
 ## Files expected here
 
 - `ne_10m_admin_0_countries.geojson` — country boundaries. Country name
-  column used by the pipeline: `ADMIN`.
+  column used by the pipeline: `NAME`.
 - `ne_10m_admin_1_states_provinces.geojson` — state/province boundaries.
   Name column used by the pipeline: `name`.
 

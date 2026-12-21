@@ -47,7 +47,7 @@ GeoGuesser/
 │   ├── sample/labels.csv            their true locations and countries
 │   └── admin_maps/                  country and state borders (Natural Earth)
 ├── results/
-│   ├── sample_predictions.csv       our model's output for the 50 sample photos
+│   ├── sample_predictions.csv       our model's output for the 50 sample photos (+ _map.png)
 │   ├── metrics.md                   test and val scores
 │   └── ablations.md                 everything we tried, what worked and what didn't
 ├── docs/pipeline.md                 step-by-step explanation of the pipeline
@@ -115,7 +115,12 @@ Put a `labels.csv` next to the images folder (default: `data/sample/labels.csv`)
   `data/admin_maps/`.
 
 The repo already includes our results for the 50 sample photos in
-[`results/sample_predictions.csv`](results/sample_predictions.csv), so you can compare your run with ours.
+[`results/sample_predictions.csv`](results/sample_predictions.csv), so you can compare your run with ours. On these
+50 photos: median error 97 km, 36% within 25 km, country right 90%, true spot inside the circle 80%.
+
+![Guesses for the 50 sample photos](results/sample_predictions_map.png)
+
+_Green = true spot, red = guess, grey line = the error._
 
 ### If the retrieval index can't be downloaded
 
@@ -165,7 +170,7 @@ Test set: 6,171 photos that were never used for training or for choosing setting
 
 | Model | Median error | 90% of errors below | Within 25 km | Country right | True spot inside circle | Median radius |
 |---|---|---|---|---|---|---|
-| Frozen CLIP + head (before LoRA) | see [metrics](results/metrics.md) | | | | | |
+| Frozen CLIP + head (before LoRA) | 116 km | 1,189 km | 23.8% | 78.2% | 84.2% | 408 km |
 | LoRA + centre of top geocell | 107 km | 926 km | 24.6% | 80.9% | 86.1% | 389 km |
 | **LoRA + retrieval + radius network (final)** | **95 km** | **865 km** | **27.4%** | **80.9%** | **80.2%** | **252 km** |
 

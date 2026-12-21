@@ -21,11 +21,13 @@ photo ──> CLIP + LoRA ──> 768 numbers ──> head ──> probability f
   - `sylshaw/streetview-by-country` on Kaggle (Google Street View captures, about 104k photos),
   - a cleaned subset of the `geolocation-prediction` competition data (about 19k photos).
 - Every photo is renamed `img_000001.jpg`, `img_000002.jpg`, ... and gets its **country** and **state/province**
-  from the Natural Earth borders (a point-in-polygon lookup; points just off the coast go to the nearest country).
+  from the Natural Earth borders: the country whose outline contains the point, or the nearest one if none does
+  (for example just off the coast). Photos more than 10 km from any country are dropped.
 - **Geocells** (the regions the model chooses between) are built from those borders:
   1. Start from the states/provinces of each country.
   2. Merge small ones (inside the same country, never across a border) until each has at least 30 photos.
-  3. Split any region with more than 150 photos into smaller groups of nearby photos (OPTICS clustering).
+  3. Split any region with more than 150 photos into smaller groups of nearby photos (OPTICS clustering). Anything
+     still over 150 is cut in two again and again until it fits.
   - Result: **1,922 geocells**. For each one, `geocell_summary.csv` stores its centre and its size (how far its
     photos are from the centre).
 - **Split:** 85% train, 15% val, per source and spread across the geocells (seed 42). The training notebook then

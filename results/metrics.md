@@ -12,7 +12,7 @@ All numbers are distances in km between the guess and the true location, measure
 
 | Model | Median | Mean | 90th pct | Within 1 km | Within 25 km | Within 200 km | Within 750 km | Country right | Coverage | Median radius |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Frozen CLIP + head, top cell centre | _pending rerun_ | | | | | | | | | |
+| Frozen CLIP + head, top cell centre | 116.2 | 687 | 1,189 | 1.3% | 23.8% | 60.7% | 85.4% | 78.2% | 84.2% | 408 |
 | LoRA + head, top cell centre | 107.0 | 586 | 926 | 1.4% | 24.6% | 63.1% | 87.8% | 80.9% | 86.1% | 389 |
 | **LoRA + retrieval + radius network (final)** | **94.8** | **548** | **865** | **3.1%** | **27.4%** | **65.8%** | **88.6%** | **80.9%** | **80.2%** | **252** |
 

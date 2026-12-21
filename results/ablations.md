@@ -150,6 +150,7 @@ the aim, then the smaller radius wins.
 
 | Model | Test median | 90th pct | Within 25 km | Country right | Coverage | Median radius |
 |---|---|---|---|---|---|---|
+| Frozen CLIP + top cell centre | 116.2 | 1,189 | 23.8% | 78.2% | 84.2% | 408 |
 | LoRA + top cell centre | 107.0 | 926 | 24.6% | 80.9% | 86.1% | 389 |
 | **LoRA + retrieval + D3 radius** | **94.8** | **865** | **27.4%** | **80.9%** | **80.2%** | **252** |
 

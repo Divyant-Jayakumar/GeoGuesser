@@ -1,0 +1,51 @@
+image_id,pred_latitude,pred_longitude,pred_radius_km,pred_country,true_latitude,true_longitude,true_country,error_km,country_correct,inside_radius
+img_001834.jpg,46.03308,-101.3517,9486.5,United States of America,53.49150577509465,68.24177973700665,Kazakhstan,8904.5,False,True
+img_008493.jpg,53.09184,65.74723,5533.9,Russia,51.04859657033478,45.4401592311624,Russia,1401.6,True,True
+img_013309.jpg,37.28411,-107.0871,535.3,United States of America,37.65953301011984,-105.17261158778938,United States of America,174.0,True,True
+img_016194.jpg,-43.51208,172.55103,608.4,New Zealand,-37.86733728542823,175.36966664791933,New Zealand,671.0,True,False
+img_016760.jpg,62.51936,9.78128,3139.2,Norway,62.3110254226563,10.958251937363377,Norway,64.9,True,True
+img_023714.jpg,-14.32099,-170.8204,4.9,American Samoa,-14.309086,-170.823488,American Samoa,1.4,True,True
+img_025384.jpg,-29.76055,148.45638,394.6,Australia,-29.518406,147.278431,Australia,117.0,True,True
+img_026011.jpg,60.19734,19.91537,11.8,Åland,59.944515,20.955514,Åland,64.2,True,False
+img_027616.jpg,23.05562,90.24717,262.5,Bangladesh,24.224722,91.826699,Bangladesh,206.8,True,True
+img_027953.jpg,24.64076,90.33652,239.0,Bangladesh,25.695002,89.151459,Bangladesh,167.2,True,True
+img_031427.jpg,-18.44257,-44.86553,826.8,Brazil,-18.071237,-43.475301,Brazil,152.5,True,True
+img_033263.jpg,-19.80913,22.88923,238.9,Botswana,-20.218846,26.206859,Botswana,349.6,True,False
+img_033459.jpg,-21.43828,26.48604,1928.2,Botswana,-21.270387,26.335808,Botswana,24.3,True,True
+img_034592.jpg,54.12263,-120.38718,1180.7,Canada,49.33202,-88.123017,Canada,2263.7,True,False
+img_036906.jpg,4.83695,-74.34578,3693.3,Colombia,5.299819,-76.440009,Colombia,237.6,True,True
+img_037221.jpg,10.1959,-74.22842,5918.3,Colombia,8.992685,-73.976598,Colombia,136.6,True,True
+img_039066.jpg,13.54874,144.85994,41.5,Guam,-10.557413,105.652589,Indian Ocean Ter.,5088.6,False,False
+img_041177.jpg,51.08944,-2.70858,395.6,United Kingdom,54.984876,9.94029,Denmark,948.3,False,False
+img_041527.jpg,56.52093,9.75176,420.9,Denmark,55.669181,9.496863,Denmark,96.0,True,True
+img_043233.jpg,0.72073,-78.49685,149.3,Ecuador,0.863758,-78.435265,Ecuador,17.3,True,True
+img_044930.jpg,59.23368,25.37467,521.6,Estonia,59.283823,25.16036,Estonia,13.4,True,True
+img_047514.jpg,62.03794,-6.89008,7.8,Faeroe Is.,62.055635,-6.908989,Faeroe Is.,2.2,True,True
+img_053932.jpg,15.78793,-89.90939,355.6,Guatemala,14.930656,-90.21609,Guatemala,100.8,True,True
+img_055398.jpg,22.34317,114.10142,18.8,Hong Kong,22.274594,113.932797,Hong Kong,18.9,True,False
+img_055696.jpg,22.42251,114.0406,53.2,Hong Kong,22.364235,113.999634,Hong Kong,7.7,True,True
+img_062463.jpg,8.6309,80.42127,259.3,Sri Lanka,16.931464,81.598347,India,931.7,False,False
+img_063346.jpg,63.9687,-21.42339,93.3,Iceland,63.834893,-21.049182,Iceland,23.6,True,True
+img_064582.jpg,39.54449,17.57602,834.9,Italy,41.043007,17.018758,Italy,173.2,True,True
+img_067191.jpg,31.96131,35.94086,13.0,Jordan,31.988699,35.970305,Jordan,4.1,True,True
+img_067969.jpg,37.80303,140.48834,332.1,Japan,36.80265,140.539332,Japan,111.3,True,True
+img_069449.jpg,41.53223,72.64876,163.5,Kyrgyzstan,41.354592,72.239374,Kyrgyzstan,39.4,True,True
+img_069646.jpg,41.91833,72.16708,187.9,Kyrgyzstan,41.871931,71.980263,Kyrgyzstan,16.3,True,True
+img_081279.jpg,43.74085,7.42465,1.9,Monaco,43.734303,7.419687,Monaco,0.8,True,True
+img_082229.jpg,42.92774,19.16447,33.2,Montenegro,43.08644,18.844826,Montenegro,31.4,True,True
+img_084229.jpg,49.42996,114.25964,153.8,Mongolia,49.597734,114.760184,Mongolia,40.7,True,True
+img_084922.jpg,22.15352,113.56477,7.2,Macao,22.183577,113.532929,Macao,4.7,True,True
+img_087100.jpg,35.86588,14.40402,285.7,Malta,35.975271,14.351422,Malta,13.1,True,True
+img_087310.jpg,36.03842,14.2549,19.1,Malta,36.075279,14.210954,Malta,5.7,True,True
+img_091147.jpg,9.49758,8.59511,590.9,Cameroon,8.93187,7.543401,Nigeria,131.5,False,True
+img_095290.jpg,-38.78649,177.4884,247.0,New Zealand,-46.354899,167.931531,New Zealand,1147.6,True,False
+img_099686.jpg,53.16806,21.77042,529.9,Poland,51.328618,17.98136,Poland,329.1,True,True
+img_102379.jpg,25.15276,51.04916,38.5,Qatar,25.032524,51.189223,Qatar,19.4,True,True
+img_105292.jpg,44.09176,21.60452,220.4,Serbia,45.954747,19.599527,Serbia,260.3,True,False
+img_108245.jpg,66.80182,20.6772,402.4,Sweden,66.453438,20.657008,Sweden,38.7,True,True
+img_109185.jpg,1.33551,103.70118,31.3,Singapore,1.419029,103.747277,Singapore,10.6,True,True
+img_110773.jpg,47.87912,18.49936,175.0,Slovakia,48.65117,17.844113,Slovakia,98.6,True,True
+img_112536.jpg,13.43995,-13.6677,103.0,Senegal,13.487677,-13.707131,Senegal,6.8,True,True
+img_123911.jpg,17.71439,-64.79833,11.9,U.S. Virgin Is.,17.757524,-64.730794,U.S. Virgin Is.,8.6,True,True
+img_125221.jpg,9.9783,106.08482,656.2,Vietnam,9.962576,105.10868,Vietnam,106.9,True,True
+img_126057.jpg,-27.20602,29.70407,12416.1,South Africa,-32.29417,28.790813,South Africa,572.6,True,True
