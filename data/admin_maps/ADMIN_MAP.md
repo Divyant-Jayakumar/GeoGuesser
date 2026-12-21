@@ -4,10 +4,12 @@ Source: [Natural Earth](https://www.naturalearthdata.com/), 1:10m Cultural
 Vectors, public domain — no attribution legally required, credited here as
 good practice.
 
-Used to build the geocell scheme: countries (admin-0) define the outer
-merge boundary, states/provinces (admin-1) are the finest unit merged
-together until each geocell has enough training points (see the notebook's
-"Geocell creation" section).
+Used to build the geocells: countries (admin-0) are the outer boundary that
+cells never cross, and states/provinces (admin-1) are the smallest units,
+merged together until each geocell has enough photos (see
+`notebooks/1_build_dataset.ipynb`). The inference notebook also uses the
+country borders to look up the true country when `labels.csv` has no
+`country` column, and to draw the world map.
 
 ## Files expected here
 
@@ -26,7 +28,7 @@ together until each geocell has enough training points (see the notebook's
   - `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson`
   - `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson`
 
-## Version used for this repo's reference/ scheme
+## Versions used
 
 Natural Earth versions each layer independently, so the two files here can
 legitimately (and did, in this repo) land on different version numbers —
